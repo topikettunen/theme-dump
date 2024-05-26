@@ -3,15 +3,15 @@
 ;; Author: Topi Kettunen <topi@topikettunen.com>
 ;; URL: https://github.com/topikettunen/theme-dump
 ;; Version: 0.1
-;; Package-Requires: ((emacs "26.1") (f "0.20.0"))
+;; Package-Requires: ((emacs "26.1"))
 
 ;; This is free and unencumbered software released into the public domain.
-;; 
+;;
 ;; Anyone is free to copy, modify, publish, use, compile, sell, or
 ;; distribute this software, either in source code form or as a compiled
 ;; binary, for any purpose, commercial or non-commercial, and by any
 ;; means.
-;; 
+;;
 ;; In jurisdictions that recognize copyright laws, the author or authors
 ;; of this software dedicate any and all copyright interest in the
 ;; software to the public domain. We make this dedication for the benefit
@@ -19,7 +19,7 @@
 ;; successors. We intend this dedication to be an overt act of
 ;; relinquishment in perpetuity of all present and future rights to this
 ;; software under copyright law.
-;; 
+;;
 ;; THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
 ;; EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
 ;; MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
@@ -27,7 +27,7 @@
 ;; OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
 ;; ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 ;; OTHER DEALINGS IN THE SOFTWARE.
-;; 
+;;
 ;; For more information, please refer to <https://unlicense.org>
 
 ;; This file is not part of Emacs.
@@ -39,41 +39,38 @@
 ;;; Code:
 
 (require 'cl-lib)
-(require 'f)
 
+(defconst theme-dump--buffer-name "*theme-dump*")
 (defconst theme-dump--default-format-string "%s %s ")
 (defconst theme-dump--string-format-string "%s \"%s\" ")
-(defconst theme-dump--custom-theme-format-string
-  "(deftheme new-theme)
 
-(let ((class '(class color) (min-colors 89)))
-  (custom-theme-set-faces
-   'new-theme
-%s))
-
-(provide-theme 'new-theme)")
-
-(defun theme-dump-current-faces (dump-path)
-  (interactive (list (read-string "Dump faces to: " "/tmp/")))
-  (let ((faces ""))
-    (dolist (f (face-list))
+(defun theme-dump-current-faces (pkg)
+  (interactive (list (read-string "Dump faces from package (leave empty for all packages): ")))
+  (let ((faces '()))
+    (dolist (f (theme-dump--filter-faces-by-package pkg))
       (let ((attr-str ""))
         (dolist (a (face-all-attributes f))
           (setq attr-str
                 (concat attr-str (theme-dump--format-attr-str f a))))
-        (if (not (equal attr-str ""))
-            (setq faces
-                  (concat faces
-                          (format "   `(%s ((,class (%s))))\n"
-                                  f
-                                  (string-trim-right attr-str))))
-          (setq faces (concat faces (format "   `(%s ((t (nil))))\n" f))))))
-    (f-write-text (format theme-dump--custom-theme-format-string
-                          ;; remove trailing newline
-                          (substring faces 0 -1))
-                  'utf-8
-                  dump-path)
-    (find-file dump-path)))
+        (push (if (not (string-equal attr-str ""))
+                  (format "`(%s ((,class (%s))))\n" f (string-trim-right attr-str))
+                (format "`(%s (( )))\n" f))
+              faces)))
+    (let ((buf (get-buffer-create theme-dump--buffer-name)))
+      (with-current-buffer buf
+        (erase-buffer)
+        (insert (mapconcat 'identity faces))
+        (local-set-key (kbd "q") 'kill-buffer-and-window))
+      (split-window-right)
+      (other-window 1)
+      (switch-to-buffer buf))))
+
+(defun theme-dump--filter-faces-by-package (pkg)
+  (cl-flet ((pkg-face-p (face)
+              (cl-search pkg (symbol-name face))))
+    (if (not (string-equal pkg ""))
+        (cl-remove-if-not #'pkg-face-p (face-list))
+      (face-list))))
 
 (defun theme-dump--format-attr-str (face attr)
   (unless (equal (face-attribute face (car attr))
