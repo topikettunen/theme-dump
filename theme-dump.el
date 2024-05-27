@@ -76,18 +76,12 @@
   (unless (equal (face-attribute face (car attr))
                  'unspecified)
     (cl-typecase (face-attribute face (car attr))
-      (integer (format theme-dump--default-format-string
-                       (symbol-name (car attr))
-                       (face-attribute face (car attr))))
-      (float (format theme-dump--default-format-string
-                     (symbol-name (car attr))
-                     (face-attribute face (car attr))))
       (string (format theme-dump--string-format-string
                       (symbol-name (car attr))
                       (face-attribute face (car attr))))
-      (symbol (format theme-dump--default-format-string
-                      (symbol-name (car attr))
-                      (face-attribute face (car attr)))))))
+      (t (format theme-dump--default-format-string
+                 (symbol-name (car attr))
+                 (face-attribute face (car attr)))))))
 
 (provide 'theme-dump)
 
