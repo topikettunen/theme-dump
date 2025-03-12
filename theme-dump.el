@@ -48,10 +48,9 @@
   (interactive (list (read-string "Dump faces from package (leave empty for all packages): ")))
   (let ((faces '()))
     (dolist (f (theme-dump--filter-faces-by-package pkg))
-      (let ((attr-str ""))
-        (dolist (a (face-all-attributes f))
-          (setq attr-str
-                (concat attr-str (theme-dump--format-attr-str f a))))
+      (let ((attr-str (mapconcat (lambda (a) (theme-dump--format-attr-str f a))
+                                 (face-all-attributes f)
+                                 "")))
         (push (if (not (string-equal attr-str ""))
                   (format "`(%s ((,class (%s))))\n" f (string-trim-right attr-str))
                 (format "`(%s (( )))\n" f))
