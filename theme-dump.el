@@ -2,7 +2,7 @@
 
 ;; Author: Topi Kettunen <topi@topikettunen.com>
 ;; URL: https://git.sr.ht/~tok/theme-dump
-;; Version: 0.1
+;; Version: 0.2
 ;; Package-Requires: ((emacs "26.1"))
 
 ;; This is free and unencumbered software released into the public domain.
@@ -52,17 +52,19 @@
                                  (face-all-attributes f)
                                  "")))
         (push (if (not (string-equal attr-str ""))
-                  (format "`(%s ((,class (%s))))\n" f (string-trim-right attr-str))
-                (format "`(%s (( )))\n" f))
+                  (format "`(%s ((t (%s))))\n" f (string-trim-right attr-str))
+                (format "`(%s ((t nil)))\n" f))
               faces)))
     (let ((buf (get-buffer-create theme-dump--buffer-name)))
       (with-current-buffer buf
         (erase-buffer)
         (insert (mapconcat 'identity faces))
+        (sort-lines nil (point-min) (point-max))
         (local-set-key (kbd "q") 'kill-buffer-and-window))
       (split-window-right)
       (other-window 1)
-      (switch-to-buffer buf))))
+      (switch-to-buffer buf)
+      (setq buffer-read-only t))))
 
 (defun theme-dump--filter-faces-by-package (pkg)
   (cl-flet ((pkg-face-p (face)
